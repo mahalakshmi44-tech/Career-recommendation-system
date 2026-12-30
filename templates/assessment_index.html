@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Technical Assessment — CareerPath AI{% endblock %}
+{% block page_title %}Technical Skill Assessment{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">Choose skills to assess with fresher-level multiple-choice questions graded securely on the backend.</div>{% endblock %}
+
+{% block content %}
+{% if in_progress %}
+  <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <strong>Assessment in progress:</strong> Started {{ in_progress.started_at.strftime('%Y-%m-%d %H:%M') }} ({{ in_progress.total_questions }} questions).
+    </div>
+    <a href="{{ url_for('assessment.take', assessment_id=in_progress.id) }}" class="btn btn-info btn-sm text-white">Resume Assessment →</a>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-clean p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h6 fw-bold mb-0">Select Skills for Assessment</h2>
+          <div class="small text-muted">{{ questions_per_skill }} questions per skill · all grouped skill-by-skill inside <strong>one assessment</strong>.</div>
+        </div>
+        <div class="d-flex gap-1">
+          <button type="button" class="btn btn-outline-secondary btn-sm py-0" id="selectAllSkillsBtn">Select All</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm py-0" id="clearAllSkillsBtn">Clear</button>
+        </div>
+      </div>
+
+      {% if unconfirmed_resume %}
+        <div class="alert alert-info py-2 small d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <span>Your <strong>{{ unconfirmed_resume|length }}</strong> resume-extracted skill(s) are already included below (5 questions each where available).</span>
+          <a href="{{ url_for('skills.confirm') }}" class="btn btn-outline-primary btn-sm py-0">Edit / Remove Skills</a>
+        </div>
+      {% endif %}
+
+      {% if available_skills or quick_core_skills %}
+        <form method="post" action="{{ url_for('assessment.start') }}" id="startAssessmentForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          {% if available_skills %}
+            <div class="small fw-semibold text-muted text-uppercase mb-2">
+              Your Resume &amp; Added Skills ({{ available_skills|length }} ready · {{ [available_skills|length * questions_per_skill, 0]|max }} Qs max)
+            </div>
+            <div class="d-grid gap-2 mb-4">
+              {% for item in available_skills %}
+                {% set q_take = item.question_count if item.question_count < questions_per_skill else questions_per_skill %}
+                <label class="border rounded p-3 d-flex justify-content-between align-items-center gap-3 bg-light" style="cursor:pointer;">
+                  <span class="d-flex align-items-center gap-3">
+                    <input class="form-check-input mt-0 assessment-skill-cb" type="checkbox" name="skill_ids" value="{{ item.skill.id }}" checked>
+                    <span>
+                      <span class="fw-semibold d-block">
+                        {{ item.skill.name }}
+                        <span class="badge bg-white text-secondary border ms-1 fw-normal" style="font-size:0.68rem;">
+                          {% if item.candidate_skill.source == 'resume' %}From Resume{% else %}Manual{% endif %}
+                        </span>
+                      </span>
+                      <span class="small text-muted">{{ item.skill.category }} · {{ q_take }} MCQs in this assessment</span>
+                    </span>
+                  </span>
+                  <span class="text-end">
+                    {% if item.latest_score is not none %}
+                      <span class="badge {% if item.latest_score >= 70 %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+                        Previous: {{ item.latest_score|round(1) }}%
+                      </span>
+                    {% else %}
+                      <span class="badge bg-secondary-subtle text-secondary">Not assessed</span>
+                    {% endif %}
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="alert alert-primary py-2 small mb-3">
+              <strong>No resume skills yet:</strong> Select any skills below to begin ({{ questions_per_skill }} questions each), or <a href="{{ url_for('resume.upload') }}" class="alert-link">upload your PDF resume</a> to auto-select your resume skills.
+            </div>
+          {% endif %}
+
+          {% if quick_core_skills %}
+            <div class="small fw-semibold text-muted text-uppercase mb-2">
+              {% if available_skills %}Optional Extra Core ML Skills (Not on Resume){% else %}Core ML Skills ({{ questions_per_skill }} Qs Each){% endif %}
+            </div>
+            <div class="row g-2 mb-4">
+              {% for item in quick_core_skills %}
+                <div class="col-sm-6">
+                  <label class="border rounded p-2 px-3 d-flex align-items-center justify-content-between gap-2 bg-white" style="cursor:pointer;">
+                    <span class="d-flex align-items-center gap-2">
+                      <input class="form-check-input mt-0 assessment-skill-cb" type="checkbox" name="skill_ids" value="{{ item.skill.id }}">
+                      <span>
+                        <span class="fw-semibold small d-block">{{ item.skill.name }}</span>
+                        <span class="text-muted" style="font-size:0.74rem;">{{ item.skill.category }} · {{ questions_per_skill }} Qs</span>
+                      </span>
+                    </span>
+                    <span class="badge bg-primary-subtle text-primary" style="font-size:0.68rem;">Core</span>
+                  </label>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold">
+              <i class="bi bi-play-fill me-1"></i> Start Combined Assessment
+            </button>
+            <a href="{{ url_for('skills.select') }}" class="btn btn-outline-secondary py-2">
+              Add / Remove Skills
+            </a>
+          </div>
+        </form>
+        <script>
+          document.addEventListener("DOMContentLoaded", () => {
+            const allBtn = document.getElementById("selectAllSkillsBtn");
+            const clrBtn = document.getElementById("clearAllSkillsBtn");
+            const boxes = () => document.querySelectorAll(".assessment-skill-cb");
+            if (allBtn) allBtn.addEventListener("click", () => boxes().forEach(b => b.checked = true));
+            if (clrBtn) clrBtn.addEventListener("click", () => boxes().forEach(b => b.checked = false));
+          });
+        </script>
+      {% else %}
+        <div class="text-center py-4">
+          <p class="text-muted mb-3">No assessable skills are available right now.</p>
+          <a href="{{ url_for('skills.select') }}" class="btn btn-primary">Go to Dynamic Skill Input</a>
+        </div>
+      {% endif %}
+
+      {% if unavailable_skills %}
+        <hr class="my-4">
+        <h3 class="h6 fw-semibold text-muted mb-2">Skills Currently Without Built-in Questions</h3>
+        <p class="small text-muted mb-2">
+          We never substitute unrelated questions. These skills remain listed on your profile and are flagged transparently:
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          {% for item in unavailable_skills %}
+            <span class="skill-chip skill-chip-unassessed">{{ item.skill.name }} (Questions unavailable)</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-clean p-4">
+      <h2 class="h6 fw-bold mb-3">Completed Assessment History</h2>
+      {% if past_assessments %}
+        <div class="list-group list-group-flush">
+          {% for a in past_assessments %}
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-semibold small">Assessment #{{ a.id }}</div>
+                <div class="text-muted" style="font-size:0.78rem;">
+                  {{ a.completed_at.strftime('%Y-%m-%d %H:%M') }} · {{ a.total_correct }}/{{ a.total_questions }} correct
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="fw-bold {% if a.overall_score >= 70 %}text-success{% else %}text-primary{% endif %}">{{ a.overall_score|round(1) }}%</span>
+                <a href="{{ url_for('assessment.result', assessment_id=a.id) }}" class="btn btn-outline-primary btn-sm py-0">Result</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-muted small py-3 text-center">No completed assessments yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

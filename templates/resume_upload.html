@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Upload Resume — CareerPath AI{% endblock %}
+{% block page_title %}Upload PDF Resume{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">Upload a text-based PDF resume for automatic skill, project, and education extraction via PyMuPDF.</div>{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-clean p-4">
+      <form method="post" action="{{ url_for('resume.upload') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="dropzone-box mb-3" id="resumeDropzone">
+          <div class="icon-pill bg-primary-subtle text-primary mx-auto mb-3" style="width:3.25rem;height:3.25rem;font-size:1.5rem;">
+            <i class="bi bi-file-earmark-pdf"></i>
+          </div>
+          <h2 class="h6 fw-bold mb-1">Drop your PDF resume here or browse</h2>
+          <p class="small text-muted mb-3">PDF format only · Maximum size 5 MB · Scanned image PDFs require OCR</p>
+          <input type="file" id="resumeFileInput" name="resume" accept=".pdf,application/pdf" class="form-control mx-auto" style="max-width:340px;" required>
+          <div id="selectedFileName" class="small fw-semibold text-primary mt-2"></div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+          <i class="bi bi-cloud-arrow-up me-1"></i> Upload &amp; Analyze Resume
+        </button>
+      </form>
+      <div class="alert alert-light border mt-3 mb-0 small text-muted">
+        <i class="bi bi-shield-check text-success me-1"></i>
+        Uploaded files are validated for PDF signature, integrity, password protection, and empty content,
+        then stored securely under a randomized filename associated only with your account.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-clean p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Your Uploaded Resumes</h2>
+      {% if resumes %}
+        <div class="list-group list-group-flush">
+          {% for r in resumes %}
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+              <div class="text-truncate">
+                <div class="fw-semibold text-truncate">{{ r.original_filename }}</div>
+                <div class="small text-muted">
+                  {{ r.page_count }} page(s) · {{ (r.file_size_bytes / 1024)|round(1) }} KB · {{ r.uploaded_at.strftime('%Y-%m-%d %H:%M') }}
+                </div>
+                <span class="badge mt-1 {% if r.extraction_status == 'processed' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+                  {{ r.extraction_status.replace('_', ' ')|title }}
+                </span>
+              </div>
+              <a href="{{ url_for('resume.analysis', resume_id=r.id) }}" class="btn btn-outline-primary btn-sm flex-shrink-0">View</a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-muted small py-4 text-center">
+          No resumes uploaded yet. Don't have a PDF handy? You can also
+          <a href="{{ url_for('skills.select') }}">add your skills manually</a>.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

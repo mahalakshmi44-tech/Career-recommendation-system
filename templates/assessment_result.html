@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Assessment Result #{{ assessment.id }} — CareerPath AI{% endblock %}
+{% block page_title %}Assessment Result #{{ assessment.id }}{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">Completed {{ assessment.completed_at.strftime('%Y-%m-%d %H:%M') }} · Graded securely on the backend.</div>{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card-clean metric-card">
+      <div class="metric-label">Overall Score</div>
+      <div class="metric-value text-primary">{{ assessment.overall_score|round(1) }}%</div>
+      <div class="metric-sub">{{ assessment.total_correct }} correct out of {{ assessment.total_questions }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-clean metric-card">
+      <div class="metric-label">Skills Evaluated</div>
+      <div class="metric-value">{{ scores|length }}</div>
+      <div class="metric-sub">Updated in your candidate skill profile</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-clean metric-card d-flex flex-column justify-content-center gap-2">
+      <a href="{{ url_for('career.recommendations') }}" class="btn btn-primary btn-sm">View Career Recommendations →</a>
+      <a href="{{ url_for('career.clusters') }}" class="btn btn-outline-primary btn-sm">Explore K-Means Cluster</a>
+    </div>
+  </div>
+</div>
+
+<div class="card-clean p-4 mb-4">
+  <h2 class="h6 fw-bold mb-3">Skill-Wise Score Breakdown</h2>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Skill</th>
+          <th>Correct</th>
+          <th>Incorrect</th>
+          <th>Total</th>
+          <th style="width:32%;">Score Percentage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scores %}
+          <tr>
+            <td class="fw-semibold">{{ s.skill.name }}</td>
+            <td class="text-success fw-semibold">{{ s.correct_answers }}</td>
+            <td class="text-danger fw-semibold">{{ s.incorrect_answers }}</td>
+            <td>{{ s.total_questions }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress flex-grow-1" style="height:8px;">
+                  <div class="progress-bar {% if s.score_percentage >= 70 %}bg-success{% elif s.score_percentage >= 45 %}bg-warning{% else %}bg-danger{% endif %}"
+                       style="width: {{ s.score_percentage }}%;"></div>
+                </div>
+                <span class="fw-bold" style="width:52px;text-align:right;">{{ s.score_percentage|round(1) }}%</span>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card-clean p-4">
+  <h2 class="h6 fw-bold mb-3">Detailed Answer Review &amp; Explanations</h2>
+  {% for ans in answers %}
+    <div class="border rounded p-3 mb-2 {% if ans.is_correct %}border-success-subtle bg-success-subtle bg-opacity-10{% else %}border-danger-subtle bg-danger-subtle bg-opacity-10{% endif %}">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+        <div class="fw-semibold small">{{ ans.question.skill.name }} · {{ ans.question.question_text }}</div>
+        <span class="badge {% if ans.is_correct %}bg-success{% else %}bg-danger{% endif %}">
+          {% if ans.is_correct %}Correct{% else %}Incorrect{% endif %}
+        </span>
+      </div>
+      <div class="small text-muted">
+        Your answer: <strong>{{ ans.selected_option or 'Unanswered' }}</strong> |
+        Correct answer: <strong>{{ ans.question.correct_answer }}</strong>
+      </div>
+      {% if ans.question.explanation %}
+        <div class="small mt-1 text-dark">{{ ans.question.explanation }}</div>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

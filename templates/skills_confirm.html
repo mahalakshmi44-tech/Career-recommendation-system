@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Confirm Skills — CareerPath AI{% endblock %}
+{% block page_title %}Confirm Extracted Skills{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">Review skills extracted from your resume. Uncheck any inaccurate matches before saving.</div>{% endblock %}
+
+{% block content %}
+<div class="card-clean p-4">
+  <form method="post" action="{{ url_for('skills.confirm') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="confirm_selected">
+
+    <h2 class="h6 fw-bold mb-2">Resume-Extracted Skills</h2>
+    {% if resume_skills %}
+      <p class="small text-muted mb-3">Unchecked resume skills will be removed from your profile.</p>
+      <div class="row g-2 mb-4">
+        {% for cs in resume_skills %}
+          <div class="col-md-4 col-sm-6">
+            <label class="border rounded p-2 px-3 d-flex align-items-center justify-content-between gap-2 bg-light" style="cursor:pointer;">
+              <span class="d-flex align-items-center gap-2">
+                <input class="form-check-input mt-0" type="checkbox" name="skill_ids" value="{{ cs.id }}" checked>
+                <span>
+                  <span class="fw-semibold d-block small">{{ cs.skill.name }}</span>
+                  <span class="text-muted" style="font-size:0.74rem;">{{ cs.skill.category }}</span>
+                </span>
+              </span>
+              {% if cs.skill.is_core_ml_feature %}
+                <span class="badge bg-primary-subtle text-primary" style="font-size:0.68rem;">ML Core</span>
+              {% endif %}
+            </label>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="alert alert-light border small mb-4">
+        No resume-extracted skills waiting for confirmation. You can <a href="{{ url_for('resume.upload') }}">upload a PDF resume</a> or add skills manually on the next step.
+      </div>
+    {% endif %}
+
+    {% if manual_skills %}
+      <h2 class="h6 fw-bold mb-2">Manually Added Skills</h2>
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        {% for cs in manual_skills %}
+          <span class="skill-chip skill-chip-core">
+            {{ cs.skill.name }}
+            <input type="hidden" name="skill_ids" value="{{ cs.id }}">
+          </span>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary px-4">
+        <i class="bi bi-check2-circle me-1"></i> Confirm Skills &amp; Continue
+      </button>
+      <a href="{{ url_for('skills.select') }}" class="btn btn-outline-secondary">Add Additional Skills →</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

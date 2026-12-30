@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}CareerPath AI — AI-Based Career Recommendation System{% endblock %}
+{% block public_content %}
+<nav class="navbar navbar-expand-lg landing-nav sticky-top">
+  <div class="container py-1">
+    <a class="navbar-brand fw-bold text-dark d-flex align-items-center gap-2" href="{{ url_for('auth.landing') }}">
+      <span class="icon-pill bg-primary text-white" style="width:2rem;height:2rem;font-size:1rem;">
+        <i class="bi bi-compass"></i>
+      </span>
+      CareerPath AI
+    </a>
+    <div class="ms-auto d-flex gap-2">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('career.dashboard') }}" class="btn btn-primary btn-sm px-3">Open Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm px-3">Log In</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm px-3">Get Started</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <span class="hero-badge mb-3">
+          <i class="bi bi-cpu"></i> Unsupervised ML · K-Means Clustering
+        </span>
+        <h1 class="display-5 fw-bold mt-2 mb-3">Discover the technical career roles that match your actual skills</h1>
+        <p class="lead text-light opacity-90 mb-4">
+          Upload your PDF resume, confirm extracted skills, add any technical skill manually,
+          complete focused skill assessments, and explore K-Means skill clusters, transparent role match scores,
+          skill gaps, and guided learning paths.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg fw-semibold px-4 text-primary">
+            <i class="bi bi-person-plus me-1"></i> Create Candidate Account
+          </a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4">
+            Candidate Login
+          </a>
+        </div>
+        <div class="mt-4 small text-light opacity-75">
+          Built exclusively for candidates &amp; fresh graduates. Transparent K-Means clustering — no black-box hiring scores.
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card-clean p-4 text-dark shadow-lg">
+          <h6 class="fw-bold text-uppercase text-muted small mb-3">End-to-End Candidate Workflow</h6>
+          <div class="d-grid gap-3">
+            <div class="d-flex gap-3 align-items-start">
+              <span class="step-num">1</span>
+              <div>
+                <div class="fw-semibold">Resume Upload &amp; Analysis</div>
+                <div class="small text-muted">PyMuPDF extracts skills, projects, internships, and education from text PDFs.</div>
+              </div>
+            </div>
+            <div class="d-flex gap-3 align-items-start">
+              <span class="step-num">2</span>
+              <div>
+                <div class="fw-semibold">Confirm &amp; Add Dynamic Skills</div>
+                <div class="small text-muted">Search our catalog or add any technical skill manually before assessment.</div>
+              </div>
+            </div>
+            <div class="d-flex gap-3 align-items-start">
+              <span class="step-num">3</span>
+              <div>
+                <div class="fw-semibold">Skill-Specific MCQ Assessment</div>
+                <div class="small text-muted">Backend-graded fresher questions produce transparent 0–100% skill profiles.</div>
+              </div>
+            </div>
+            <div class="d-flex gap-3 align-items-start">
+              <span class="step-num">4</span>
+              <div>
+                <div class="fw-semibold">K-Means Clustering &amp; Role Mapping</div>
+                <div class="small text-muted">Discover your similar skill group and see ranked job roles, gaps, and study plans.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5 bg-white border-bottom">
+  <div class="container">
+    <div class="text-center mb-4">
+      <h2 class="h3 fw-bold">Built with transparent, explainable components</h2>
+      <p class="text-muted mb-0">K-Means groups similar skill patterns; a separate transparent rule module maps skills to job roles.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="card-clean p-4 h-100">
+          <div class="icon-pill bg-primary-subtle text-primary mb-3"><i class="bi bi-file-earmark-text"></i></div>
+          <h5 class="fw-semibold">Accurate PDF Parsing</h5>
+          <p class="text-muted small mb-0">Validates file format, size, corruption, and empty or scanned PDFs with clear OCR notices.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-clean p-4 h-100">
+          <div class="icon-pill bg-info-subtle text-info mb-3"><i class="bi bi-diagram-3"></i></div>
+          <h5 class="fw-semibold">Evaluated K-Means</h5>
+          <p class="text-muted small mb-0">Selects K dynamically via Elbow inertia and Silhouette Score on StandardScaler-normalized skill vectors.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-clean p-4 h-100">
+          <div class="icon-pill bg-success-subtle text-success mb-3"><i class="bi bi-mortarboard"></i></div>
+          <h5 class="fw-semibold">Actionable Skill Gaps</h5>
+          <p class="text-muted small mb-0">Clearly separates strong skills, weak assessed skills, and unassessed skills with focused learning paths.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="py-4 text-center text-muted small">
+  <div class="container">AI-Based Career Recommendation System · Python, Flask, MySQL, Scikit-learn, Bootstrap 5</div>
+</footer>
+{% endblock %}

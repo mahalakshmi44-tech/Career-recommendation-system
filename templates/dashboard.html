@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}Candidate Dashboard — CareerPath AI{% endblock %}
+{% block page_title %}Welcome, {{ current_user.full_name }}{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">{{ current_user.qualification }} · {{ current_user.department }} · Class of {{ current_user.graduation_year }}</div>{% endblock %}
+
+{% block content %}
+<!-- Top KPI Summary Row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card-clean metric-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="metric-label">Resume Status</div>
+          <div class="metric-value fs-5 mt-2">
+            {% if latest_resume %}
+              {% if latest_resume.extraction_status == 'processed' %}Analyzed{% else %}Needs OCR{% endif %}
+            {% else %}
+              Not Uploaded
+            {% endif %}
+          </div>
+          <div class="metric-sub">{{ extracted_count }} skill(s) extracted</div>
+        </div>
+        <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-file-earmark-pdf"></i></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card-clean metric-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="metric-label">Confirmed Skills</div>
+          <div class="metric-value">{{ confirmed_skills|length }}</div>
+          <div class="metric-sub">{{ assessed_skills|length }} assessed · {{ unassessed_skills|length }} pending</div>
+        </div>
+        <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-check2-all"></i></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card-clean metric-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="metric-label">Avg Assessed Score</div>
+          <div class="metric-value text-primary">{% if avg_score is not none %}{{ avg_score }}%{% else %}—{% endif %}</div>
+          <div class="metric-sub">{{ completed_assessments }} assessment(s) completed</div>
+        </div>
+        <span class="icon-pill bg-info-subtle text-info"><i class="bi bi-graph-up"></i></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card-clean metric-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="metric-label">Assigned Cluster</div>
+          <div class="metric-value fs-5 mt-2">
+            {% if cluster %}Cluster {{ cluster.cluster_id }}{% else %}Pending{% endif %}
+          </div>
+          <div class="metric-sub text-truncate" style="max-width:165px;">
+            {% if cluster %}{{ cluster.cluster_label }}{% else %}Assess 2+ core skills{% endif %}
+          </div>
+        </div>
+        <span class="icon-pill bg-warning-subtle text-warning-emphasis"><i class="bi bi-diagram-3"></i></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Workflow Strip -->
+{% if not assessed_skills %}
+  <div class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <strong>Complete your career analysis:</strong>
+      Upload your PDF resume or add skills manually, then take a skill-specific assessment to unlock K-Means clustering and job role matches.
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('resume.upload') }}" class="btn btn-light btn-sm fw-semibold text-primary">1. Upload Resume</a>
+      <a href="{{ url_for('skills.select') }}" class="btn btn-outline-light btn-sm fw-semibold">2. Add Skills</a>
+      <a href="{{ url_for('assessment.index') }}" class="btn btn-dark btn-sm fw-semibold">3. Start Assessment</a>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Charts Row 1 -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card-clean p-4 h-100">
+      <h2 class="h6 fw-bold mb-1">Skill-Wise Assessment Scores</h2>
+      <div class="small text-muted mb-3">Actual backend-graded percentage scores (assessed skills only).</div>
+      <div class="chart-box"><canvas id="skillBarChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-clean p-4 h-100">
+      <h2 class="h6 fw-bold mb-1">Core ML Feature Radar</h2>
+      <div class="small text-muted mb-3">Unassessed core skills appear as gaps rather than false zeros.</div>
+      <div class="chart-box"><canvas id="skillRadarChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card-clean p-4 h-100">
+      <h2 class="h6 fw-bold mb-1">Career Role Match Scores</h2>
+      <div class="small text-muted mb-3">Transparent match score based on assessed required skills and coverage.</div>
+      <div class="chart-box"><canvas id="roleMatchChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card-clean p-4 h-100">
+      <h2 class="h6 fw-bold mb-1">Cluster Distribution</h2>
+      <div class="small text-muted mb-3">Reference &amp; real candidate profile counts per K-Means group.</div>
+      <div class="chart-box"><canvas id="clusterDistChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Detail Row -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card-clean p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Top Recommended Career Roles</h2>
+        <a href="{{ url_for('career.recommendations') }}" class="small fw-semibold">View all →</a>
+      </div>
+      {% if recommendations %}
+        <div class="list-group list-group-flush">
+          {% for rec in recommendations %}
+            <div class="list-group-item px-0">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-semibold small">#{{ rec.rank_order }} {{ rec.job_role.title }}</span>
+                <span class="badge {% if rec.match_score >= 70 %}bg-success-subtle text-success{% else %}bg-primary-subtle text-primary{% endif %}">
+                  {{ rec.match_score|round(1) }}% match · {{ rec.coverage_percentage|round(0) }}% cov
+                </span>
+              </div>
+              <div class="progress" style="height:6px;">
+                <div class="progress-bar {% if rec.match_score >= 70 %}bg-success{% else %}bg-primary{% endif %}" style="width: {{ rec.match_score }}%;"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">Recommendations appear once roles are initialized and assessments completed.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-clean p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Skill Strength Summary</h2>
+      <div class="mb-3">
+        <div class="small fw-semibold text-success mb-1">Strong Skills (≥ 70%)</div>
+        <div class="d-flex flex-wrap gap-1">
+          {% if strong_skills %}
+            {% for cs in strong_skills %}
+              <span class="skill-chip skill-chip-strong py-1">{{ cs.skill.name }} {{ cs.latest_score|round(0) }}%</span>
+            {% endfor %}
+          {% else %}
+            <span class="small text-muted">None assessed ≥ 70% yet</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="mb-3">
+        <div class="small fw-semibold text-danger mb-1">Weak Assessed Skills (&lt; 70%)</div>
+        <div class="d-flex flex-wrap gap-1">
+          {% if weak_skills %}
+            {% for cs in weak_skills %}
+              <span class="skill-chip skill-chip-weak py-1">{{ cs.skill.name }} {{ cs.latest_score|round(0) }}%</span>
+            {% endfor %}
+          {% else %}
+            <span class="small text-muted">None below 70%</span>
+          {% endif %}
+        </div>
+      </div>
+      <div>
+        <div class="small fw-semibold text-secondary mb-1">Unassessed Skills</div>
+        <div class="d-flex flex-wrap gap-1">
+          {% if unassessed_skills %}
+            {% for cs in unassessed_skills[:8] %}
+              <span class="skill-chip skill-chip-unassessed py-1">{{ cs.skill.name }}</span>
+            {% endfor %}
+          {% else %}
+            <span class="small text-success">All confirmed skills assessed!</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const res = await fetch("/api/charts/dashboard");
+  if (!res.ok) return;
+  const d = await res.json();
+
+  // Skill Bar Chart
+  if (d.skill_bar.labels.length > 0) {
+    new Chart(document.getElementById("skillBarChart"), {
+      type: "bar",
+      data: {
+        labels: d.skill_bar.labels,
+        datasets: [{
+          label: "Score (%)",
+          data: d.skill_bar.scores,
+          backgroundColor: d.skill_bar.scores.map(v => v >= 70 ? "#0d9488cc" : v >= 45 ? "#2563ebcc" : "#dc2626cc"),
+          borderRadius: 6,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, max: 100 } },
+      },
+    });
+  } else {
+    document.getElementById("skillBarChart").parentElement.innerHTML =
+      '<div class="h-100 d-flex align-items-center justify-content-center text-muted small">Complete an assessment to display skill scores.</div>';
+  }
+
+  // Skill Radar Chart
+  new Chart(document.getElementById("skillRadarChart"), {
+    type: "radar",
+    data: {
+      labels: d.skill_radar.labels,
+      datasets: [{
+        label: "Your Score (%)",
+        data: d.skill_radar.scores,
+        fill: true,
+        spanGaps: false,
+        backgroundColor: "rgba(37, 99, 235, 0.18)",
+        borderColor: "#2563eb",
+        pointBackgroundColor: "#2563eb",
+        pointRadius: 4,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 25 } } },
+    },
+  });
+
+  // Role Match Horizontal Bar Chart
+  if (d.role_match.labels.length > 0) {
+    new Chart(document.getElementById("roleMatchChart"), {
+      type: "bar",
+      data: {
+        labels: d.role_match.labels,
+        datasets: [{
+          label: "Match Score (%)",
+          data: d.role_match.scores,
+          backgroundColor: "#1d4ed8cc",
+          borderRadius: 5,
+        }],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, max: 100 } },
+      },
+    });
+  }
+
+  // Cluster Distribution Doughnut
+  if (d.cluster_distribution.length > 0) {
+    new Chart(document.getElementById("clusterDistChart"), {
+      type: "doughnut",
+      data: {
+        labels: d.cluster_distribution.map(c => c.label),
+        datasets: [{
+          data: d.cluster_distribution.map(c => c.count),
+          backgroundColor: ["#2563eb", "#0d9488", "#d97706", "#7c3aed", "#dc2626", "#059669"],
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+      },
+    });
+  }
+});
+</script>
+{% endblock %}

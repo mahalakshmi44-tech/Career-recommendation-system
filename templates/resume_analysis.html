@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Resume Analysis — CareerPath AI{% endblock %}
+{% block page_title %}Resume Analysis{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">Review extracted technical skills, projects, internships, and education details.</div>{% endblock %}
+
+{% block content %}
+{% if not resume %}
+  <div class="card-clean p-5 text-center">
+    <i class="bi bi-file-earmark-search fs-1 text-muted mb-2 d-block"></i>
+    <h2 class="h5 fw-bold">No resume analyzed yet</h2>
+    <p class="text-muted mb-3">Upload a PDF resume to automatically detect your technical skills and experience sections.</p>
+    <a href="{{ url_for('resume.upload') }}" class="btn btn-primary">Upload PDF Resume</a>
+  </div>
+{% else %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <span class="fw-semibold">{{ resume.original_filename }}</span>
+      <span class="text-muted small ms-2">{{ resume.page_count }} page(s) · Uploaded {{ resume.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</span>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('resume.upload') }}" class="btn btn-outline-secondary btn-sm">Upload Another</a>
+      <a href="{{ url_for('skills.confirm') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-check2-square me-1"></i> Confirm Extracted Skills
+      </a>
+    </div>
+  </div>
+
+  {% if resume.extraction_status == 'needs_ocr' %}
+    <div class="alert alert-warning">
+      <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle me-1"></i> Scanned PDF Detected (OCR Required)</h6>
+      <p class="mb-0 small">{{ resume.status_message }}</p>
+    </div>
+  {% else %}
+    {% set analysis = resume.analysis_json or {} %}
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="card-clean metric-card">
+          <div class="metric-label">Skills Identified</div>
+          <div class="metric-value text-primary">{{ analysis.get('skill_count', 0) }}</div>
+          <div class="metric-sub">Across {{ analysis.get('skills_by_category', {})|length }} categories</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-clean metric-card">
+          <div class="metric-label">Words Extracted</div>
+          <div class="metric-value">{{ analysis.get('word_count', 0) }}</div>
+          <div class="metric-sub">Parsed via PyMuPDF</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-clean metric-card">
+          <div class="metric-label">Next Step</div>
+          <div class="mt-2">
+            <a href="{{ url_for('skills.confirm') }}" class="btn btn-success btn-sm">Review &amp; Confirm Skills →</a>
+          </div>
+          <div class="metric-sub mt-1">Remove false positives or add missing skills</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card-clean p-4 h-100">
+          <h2 class="h6 fw-bold mb-3">Extracted Technical Skills by Category</h2>
+          {% set by_cat = analysis.get('skills_by_category', {}) %}
+          {% if by_cat %}
+            {% for category, names in by_cat.items() %}
+              <div class="mb-3">
+                <div class="small fw-semibold text-muted text-uppercase mb-1">{{ category }}</div>
+                <div class="d-flex flex-wrap gap-2">
+                  {% for name in names %}
+                    <span class="skill-chip skill-chip-core">{{ name }}</span>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-muted small mb-0">No dictionary skills matched automatically. You can add any technical skill manually.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card-clean p-4 h-100">
+          <h2 class="h6 fw-bold mb-3">Extracted Resume Sections</h2>
+          <div class="mb-3">
+            <div class="small fw-semibold text-primary text-uppercase mb-1">Projects</div>
+            {% if analysis.get('projects') %}
+              <ul class="small mb-0 ps-3">
+                {% for line in analysis.get('projects', [])[:8] %}<li>{{ line }}</li>{% endfor %}
+              </ul>
+            {% else %}
+              <div class="small text-muted">No distinct Projects section header detected.</div>
+            {% endif %}
+          </div>
+          <div class="mb-3">
+            <div class="small fw-semibold text-primary text-uppercase mb-1">Internships / Experience</div>
+            {% if analysis.get('internships') %}
+              <ul class="small mb-0 ps-3">
+                {% for line in analysis.get('internships', [])[:8] %}<li>{{ line }}</li>{% endfor %}
+              </ul>
+            {% else %}
+              <div class="small text-muted">No distinct Internships / Experience section header detected.</div>
+            {% endif %}
+          </div>
+          <div>
+            <div class="small fw-semibold text-primary text-uppercase mb-1">Education</div>
+            {% if analysis.get('education') %}
+              <ul class="small mb-0 ps-3">
+                {% for line in analysis.get('education', [])[:6] %}<li>{{ line }}</li>{% endfor %}
+              </ul>
+            {% else %}
+              <div class="small text-muted">No distinct Education section header detected.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="card-clean p-4">
+          <h2 class="h6 fw-bold mb-2">Raw Extracted Text Preview</h2>
+          <pre class="bg-light border rounded p-3 small mb-0" style="max-height:260px;overflow:auto;white-space:pre-wrap;">{{ resume.extracted_text }}</pre>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

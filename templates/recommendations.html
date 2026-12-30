@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Career Recommendations — CareerPath AI{% endblock %}
+{% block page_title %}Recommended Career Roles{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">Transparent role matching comparing your assessed skill scores against developer-prepared job role requirements.</div>{% endblock %}
+
+{% block content %}
+<div class="alert alert-light border small mb-4">
+  <strong>How match scores work:</strong>
+  K-Means clusters similar skill profiles; this separate career-mapping module scores each role using only your
+  <strong>assessed</strong> required skills, multiplied by a transparent requirement-coverage factor.
+  Unassessed skills are listed explicitly and are <strong>never</strong> silently treated as 0%.
+  {% if cluster %}
+    <span class="ms-1">Your current K-Means group: <strong>Cluster {{ cluster.cluster_id }} — {{ cluster.cluster_label }}</strong>.</span>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  {% for rec in recommendations %}
+    <div class="col-12">
+      <div class="card-clean p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
+          <div>
+            <span class="badge bg-primary me-2">Rank #{{ rec.rank_order }}</span>
+            <span class="h5 fw-bold mb-0">{{ rec.job_role.title }}</span>
+            <span class="badge bg-light text-secondary border ms-2">{{ rec.job_role.category }}</span>
+            <p class="small text-muted mt-2 mb-0">{{ rec.job_role.description }}</p>
+          </div>
+          <div class="text-md-end" style="min-width:150px;">
+            <div class="metric-label">Match Score</div>
+            <div class="h3 fw-bold mb-0 {% if rec.match_score >= 70 %}text-success{% elif rec.match_score >= 45 %}text-primary{% else %}text-secondary{% endif %}">
+              {{ rec.match_score|round(1) }}%
+            </div>
+            <div class="small text-muted">Coverage: {{ rec.coverage_percentage|round(0) }}%</div>
+          </div>
+        </div>
+
+        <div class="progress mb-3" style="height:8px;">
+          <div class="progress-bar {% if rec.match_score >= 70 %}bg-success{% elif rec.match_score >= 45 %}bg-primary{% else %}bg-secondary{% endif %}"
+               style="width: {{ rec.match_score }}%;"></div>
+        </div>
+
+        <div class="row g-3 small mb-3">
+          <div class="col-md-4">
+            <div class="fw-semibold text-success mb-1"><i class="bi bi-check-circle me-1"></i> Strong Matching Skills</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% if rec.strong_skills_json %}
+                {% for s in rec.strong_skills_json %}
+                  <span class="skill-chip skill-chip-strong py-1">{{ s.skill }} ({{ s.score|round(0) }}%)</span>
+                {% endfor %}
+              {% else %}
+                <span class="text-muted">None meeting target yet</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="fw-semibold text-danger mb-1"><i class="bi bi-arrow-up-circle me-1"></i> Weak Assessed Skills</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% if rec.weak_skills_json %}
+                {% for s in rec.weak_skills_json %}
+                  <span class="skill-chip skill-chip-weak py-1">{{ s.skill }} ({{ s.score|round(0) }}% / {{ s.target_score|round(0) }}%)</span>
+                {% endfor %}
+              {% else %}
+                <span class="text-muted">No weak assessed skills</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="fw-semibold text-secondary mb-1"><i class="bi bi-dash-circle me-1"></i> Not Yet Assessed</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% if rec.unassessed_skills_json %}
+                {% for s in rec.unassessed_skills_json %}
+                  <span class="skill-chip skill-chip-unassessed py-1">{{ s.skill }}</span>
+                {% endfor %}
+              {% else %}
+                <span class="text-success">All required skills assessed!</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-light border rounded px-3 py-2 small text-muted">
+          <strong>Transparency note:</strong> {{ rec.explanation_text }}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

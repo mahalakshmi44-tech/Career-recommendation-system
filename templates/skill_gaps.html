@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Skill Gap Analysis — CareerPath AI{% endblock %}
+{% block page_title %}Skill Gap Analysis{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">Compare your assessed skill scores against target requirements for each recommended career role.</div>{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {% for rec in recommendations %}
+    <div class="col-lg-6">
+      <div class="card-clean p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <span class="badge bg-primary-subtle text-primary me-1">#{{ rec.rank_order }}</span>
+            <span class="fw-bold">{{ rec.job_role.title }}</span>
+          </div>
+          <span class="fw-bold text-primary">{{ rec.match_score|round(1) }}% match</span>
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-success mb-1">Strong Skills (Meets / Exceeds Target)</div>
+          {% if rec.strong_skills_json %}
+            {% for s in rec.strong_skills_json %}
+              <div class="d-flex justify-content-between small border-bottom py-1">
+                <span>{{ s.skill }}</span>
+                <span class="text-success fw-semibold">{{ s.score|round(1) }}% (Target {{ s.target_score|round(0) }}%)</span>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="small text-muted">No required skills meet target yet.</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-danger mb-1">Skills to Improve (Assessed Below Target)</div>
+          {% if rec.weak_skills_json %}
+            {% for s in rec.weak_skills_json %}
+              <div class="d-flex justify-content-between small border-bottom py-1">
+                <span>{{ s.skill }}</span>
+                <span class="text-danger fw-semibold">{{ s.score|round(1) }}% (Gap: -{{ s.gap|round(1) }}%)</span>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="small text-muted">No weak assessed skills for this role.</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-secondary mb-1">Skills Not Yet Assessed</div>
+          {% if rec.unassessed_skills_json %}
+            <div class="d-flex flex-wrap gap-1 mt-1">
+              {% for s in rec.unassessed_skills_json %}
+                <span class="skill-chip skill-chip-unassessed py-1">{{ s.skill }} (target {{ s.target_score|round(0) }}%)</span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="small text-success">Complete coverage achieved!</div>
+          {% endif %}
+        </div>
+
+        <a href="{{ url_for('career.learning') }}" class="btn btn-outline-primary btn-sm">View Improvement Plan →</a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

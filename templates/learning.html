@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Learning Recommendations — CareerPath AI{% endblock %}
+{% block page_title %}Personalized Learning Recommendations{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">Rule-based study roadmap targeting weak and unassessed skills across your top 3 recommended roles.</div>{% endblock %}
+
+{% block content %}
+{% if grouped_plans %}
+  {% for role_title, items in grouped_plans.items() %}
+    <div class="card-clean p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-briefcase text-primary me-1"></i> Target Role: {{ role_title }}</h2>
+        <span class="badge bg-light text-dark border">{{ items|length }} focus area(s)</span>
+      </div>
+
+      <div class="row g-3">
+        {% for item in items %}
+          <div class="col-md-6">
+            <div class="border rounded p-3 h-100 bg-light bg-opacity-50">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold">{{ item.skill_name }}</span>
+                <div class="d-flex gap-1">
+                  <span class="badge {% if item.priority == 'high' %}bg-danger-subtle text-danger{% elif item.priority == 'medium' %}bg-warning-subtle text-warning-emphasis{% else %}bg-secondary-subtle text-secondary{% endif %} text-uppercase" style="font-size:0.68rem;">
+                    {{ item.priority }} priority
+                  </span>
+                  <span class="badge {% if item.gap_status == 'weak' %}bg-danger text-white{% else %}bg-secondary text-white{% endif %}" style="font-size:0.68rem;">
+                    {% if item.gap_status == 'weak' %}Score: {{ item.current_score|round(0) }}%{% else %}Not assessed{% endif %}
+                  </span>
+                </div>
+              </div>
+              <div class="small text-muted mb-2">
+                <strong>Recommended topics:</strong>
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                  {% for topic in (item.recommended_topics_json or []) %}
+                    <span class="badge bg-white text-dark border fw-normal">{{ topic }}</span>
+                  {% endfor %}
+                </div>
+              </div>
+              <p class="small mb-0 text-dark">{{ item.action_steps }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="card-clean p-5 text-center">
+    <h2 class="h5 fw-bold">No learning recommendations yet</h2>
+    <p class="text-muted mb-3">Complete a technical assessment to unlock personalized skill-gap roadmaps.</p>
+    <a href="{{ url_for('assessment.index') }}" class="btn btn-primary">Start Assessment</a>
+  </div>
+{% endif %}
+{% endblock %}

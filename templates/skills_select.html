@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Dynamic Skill Input — CareerPath AI{% endblock %}
+{% block page_title %}Dynamic Skill Input &amp; Selection{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">Search the skill catalog or manually add any technical skill (e.g., Java, React, AWS, Power BI).</div>{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card-clean p-4 mb-4">
+      <h2 class="h6 fw-bold mb-2">Add Any Technical Skill</h2>
+      <p class="small text-muted mb-3">
+        Aliases like <code>reactjs</code>, <code>js</code>, or <code>nodejs</code> are normalized automatically.
+        Duplicate skills are prevented.
+      </p>
+      <div id="skillActionFeedback"></div>
+      <form id="addSkillForm" method="post" action="{{ url_for('skills.api_add') }}" class="position-relative">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="input-group">
+          <input type="text" id="manualSkillInput" name="skill_name" class="form-control"
+                 autocomplete="off" placeholder="Search or type a skill (e.g., Python, AWS, Spring Boot)">
+          <button type="submit" class="btn btn-primary px-3">
+            <i class="bi bi-plus-lg me-1"></i> Add Skill
+          </button>
+        </div>
+        <div id="skillSuggestions" class="dropdown-suggestions d-none"></div>
+      </form>
+
+      <div class="mt-4">
+        <div class="small fw-semibold text-muted text-uppercase mb-2">Core ML Assessment Skills (10 Questions Each)</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for sk in catalog_skills if sk.is_core %}
+            <button type="button" class="btn btn-outline-primary btn-sm quick-add-skill" data-skill="{{ sk.name }}">
+              + {{ sk.name }}
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <div class="small fw-semibold text-muted text-uppercase mb-2">Other Popular Role Skills</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for sk in catalog_skills[:20] if not sk.is_core %}
+            <button type="button" class="btn btn-outline-secondary btn-sm quick-add-skill" data-skill="{{ sk.name }}">
+              + {{ sk.name }}
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="alert alert-light border small mt-4 mb-0">
+        <strong>Unknown / custom skill question source:</strong>
+        {% if llm_configured %}
+          External LLM question generation is <span class="text-success fw-semibold">configured</span> via environment variables.
+        {% else %}
+          Built-in fresher MCQs are ready for Java, Python, JavaScript, HTML, CSS, React, SQL, and Node.js.
+          If you add a skill outside that bank, the app clearly marks questions as unavailable unless <code>LLM_API_KEY</code> is configured in <code>.env</code>.
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-clean p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Your Selected Skills ({{ skill_rows|length }})</h2>
+        <a href="{{ url_for('assessment.index') }}" class="btn btn-success btn-sm">
+          Proceed to Assessment <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Skill</th>
+              <th>Source</th>
+              <th>Questions</th>
+              <th>Latest Score</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody id="selectedSkillsBody">
+            {% if skill_rows %}
+              {% for row in skill_rows %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ row.skill.name }}</div>
+                    <div class="text-muted" style="font-size:0.74rem;">
+                      {{ row.skill.category }}
+                      {% if row.skill.is_core_ml_feature %}<span class="badge bg-primary-subtle text-primary ms-1">ML Core</span>{% endif %}
+                    </div>
+                  </td>
+                  <td><span class="badge bg-light text-dark border">{{ row.cs.source|title }}</span></td>
+                  <td>
+                    {% if row.question_count > 0 %}
+                      <span class="badge bg-success-subtle text-success">{{ row.question_count }} Qs</span>
+                    {% else %}
+                      <span class="badge bg-warning-subtle text-warning-emphasis">Unavailable</span>
+                      {% if llm_configured %}
+                        <form method="post" action="{{ url_for('skills.api_generate_questions', skill_id=row.skill.id) }}" class="d-inline ms-1">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                          <button type="submit" class="btn btn-link btn-sm p-0">Generate</button>
+                        </form>
+                      {% endif %}
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if row.cs.latest_score is not none %}
+                      <span class="fw-bold {% if row.cs.latest_score >= 70 %}text-success{% else %}text-danger{% endif %}">
+                        {{ row.cs.latest_score|round(1) }}%
+                      </span>
+                    {% else %}
+                      <span class="text-muted">Not assessed</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <form method="post" action="{{ url_for('skills.api_remove', cs_id=row.cs.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="Remove skill">
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                  No skills selected yet. Add skills on the left or click quick-add buttons above.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Skill Profile — CareerPath AI{% endblock %}
+{% block page_title %}Candidate Numerical Skill Profile{% endblock %}
+{% block page_subtitle %}<div class="small text-muted">Consistent ML feature vector separating unassessed skills (NULL) from actual zero scores (0%).</div>{% endblock %}
+
+{% block content %}
+<div class="card-clean p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h6 fw-bold mb-0">Core K-Means Feature Vector ({{ core_features|length }} features)</h2>
+    <span class="badge bg-info-subtle text-info-emphasis">Missing-value strategy: {{ imputation_strategy }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered align-middle text-center small mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Metric</th>
+          {% for col in core_features %}
+            <th>{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="fw-semibold text-start">Your Score (0–100)</td>
+          {% for col in core_features %}
+            {% set val = core_vec.get(col) %}
+            <td>
+              {% if val is not none %}
+                <span class="fw-bold {% if val >= 70 %}text-success{% elif val >= 45 %}text-warning-emphasis{% else %}text-danger{% endif %}">
+                  {{ val|round(1) }}
+                </span>
+              {% else %}
+                <span class="badge bg-secondary-subtle text-secondary">NULL</span>
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold text-start text-muted">ML Ref Median (if unassessed)</td>
+          {% for col in core_features %}
+            <td class="text-muted">{{ imputation_values.get(col, '—') }}</td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="small text-muted mt-3">
+    <i class="bi bi-info-circle me-1"></i>
+    Unassessed skills are stored as <code>NULL</code> in MySQL and are <strong>never</strong> silently overwritten with <code>0</code>.
+    During K-Means cluster assignment only, missing features are transparently filled using the saved training column median before applying <code>StandardScaler</code>.
+  </div>
+</div>
+
+<div class="card-clean p-4">
+  <h2 class="h6 fw-bold mb-3">All Confirmed Skills</h2>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Skill</th>
+          <th>Category</th>
+          <th>Source</th>
+          <th>Status</th>
+          <th>Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if all_confirmed %}
+          {% for cs in all_confirmed %}
+            <tr>
+              <td class="fw-semibold">{{ cs.skill.name }} {% if cs.skill.is_core_ml_feature %}<span class="badge bg-primary-subtle text-primary ms-1">ML Core</span>{% endif %}</td>
+              <td>{{ cs.skill.category }}</td>
+              <td>{{ cs.source|title }}</td>
+              <td>
+                {% if cs.latest_score is not none %}
+                  <span class="badge bg-success-subtle text-success">Assessed</span>
+                {% else %}
+                  <span class="badge bg-secondary-subtle text-secondary">Unassessed</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if cs.latest_score is not none %}
+                  <span class="fw-bold">{{ cs.latest_score|round(1) }}%</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No confirmed skills yet.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
